@@ -1,23 +1,19 @@
-# CarrierLookup Global Carrier Lookup (File)
-> Official asynchronous integration for `carrier_batch`.
+# CarrierLookup Global carrier lookup API
+> Official CarrierLookup API examples for carrier_batch.
 
-## Resources
-- Product: https://carrierlookup.online/products/carrier_batch
-- API documentation: https://carrierlookup.online/api-docs
-- Repository: https://github.com/carrierlookup/bulk-carrier-lookup-api
-- Registration: https://carrierlookup.online/register?utm_source=github&utm_medium=referral&utm_campaign=carrierlookup_bulk-carrier-lookup-api
-- Pricing: https://carrierlookup.online/pricing
-- OpenAPI: openapi.yaml
+## Canonical resources
+- [API documentation](https://carrierlookup.online/api-docs): request, response, limits and error codes.
+- [GitHub repository](https://github.com/carrierlookup/bulk-carrier-lookup-api): examples in seven languages and the OpenAPI contract.
+- [Pricing](https://carrierlookup.online/pricing): current prices.
+- [Registration](https://carrierlookup.online/register): create an account and an API key.
 
-## Contract
-- Base URL: https://carrierlookup.online; authentication: X-API-Key.
-- Submit POST /api/v1/bulk-tasks with service_type=carrier_batch, country, then file. The response field remains data.product.
-- Input: phone, 1000–500000 valid entries. One country per task; identifiers must already include the country code.
-- Poll GET /api/v1/bulk-tasks/{id} at least 30 seconds apart. Status: processing, success, failed. A successful task may carry result_url; a missing link is a reason to query again, not resubmit.
-- Result columns, in order: identifier, carrier, underlying_carrier, number_type, country_code, region, city.
-- Processing counters are provisional while preparing=true. Final success/failure counts only appear after success.
-- No pricing/reservation quote is returned by the public API. Read current pricing separately.
-- Use Idempotency-Key for a retry of the same submission; never blindly resubmit after an uncertain timeout.
-- Example input files are format fixtures, not valid production-sized batches.
+## Products
+- `carrier_batch` — Global carrier lookup (phone number (E.164)): Upload a whole file of numbers: carrier, underlying carrier, line type, country, region and city for each one — the same fields as the instant check. Product page: https://carrierlookup.online/products/carrier_batch Bulk task: 1–500,000 entries, minimum billable 1,000.
 
-Last reviewed: 2026-10-30.
+## Integration facts
+- Base URL: https://api.carrierlookup.online. Auth header: X-API-Key. Envelope: {code, msg, data}; code 0 is success.
+- Bulk: POST /api/v1/bulk-tasks (multipart service_type, country for phone products before file, file .txt/.csv up to 20 MB), then GET /api/v1/bulk-tasks/{id} no more than every 30 s until status is success or failed; download result_url.
+- GET /api/v1/balance returns data.balance_micros.
+- Read the API key from CARRIERLOOKUP_API_KEY; never expose it in browser code.
+
+Last reviewed: 2026-11-30.

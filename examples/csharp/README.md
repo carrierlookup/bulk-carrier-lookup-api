@@ -1,16 +1,11 @@
-# csharp example
+# C# example
 
 .NET 8 SDK.
 
-Run **from the repository root**:
-
-```bash
-export CARRIERLOOKUP_API_KEY="YOUR_API_KEY"
-dotnet run --project examples/csharp -- TASK_ID
+```sh
+export CARRIERLOOKUP_API_KEY=YOUR_API_KEY
+MODE=bulk dotnet run
 ```
 
-Query one existing task; it does not submit a new task.
-
-Replace TASK_ID with the ID of a task you already submitted. The bundled `examples/numbers.txt` only illustrates the input format and does not meet the production minimum. Go reads that path directly; replace it with an authorized file before use. See the [main README](../../README.md) for `carrier_batch` limits and billing. Never submit fixture identifiers to production.
-
-The request uses `service_type=carrier_batch`. For phone tasks, send `country` before `file`; email and username tasks do not require it. `API_BASE_URL` can select a trusted local mock endpoint.
+`MODE` is one of `bulk`. Optional environment variables: SERVICE_TYPE, IDENTIFIER, IDENTIFIERS, FILE, COUNTRY, TASK_ID, API_BASE_URL.
+Keep the key on a trusted server and never commit it.

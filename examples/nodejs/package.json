@@ -1,4 +1,7 @@
 {
+  "name": "bulk-carrier-lookup-api-example",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node client.js" }
 }

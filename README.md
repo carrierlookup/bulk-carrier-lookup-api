@@ -1,109 +1,165 @@
-# Global Carrier Lookup (File) — official API examples | CarrierLookup
+# Global carrier lookup API | CarrierLookup
 
-Upload a whole file of numbers and download the carrier data when the task finishes.
+Upload a whole file of numbers: carrier, underlying carrier, line type, country, region and city for each one — the same fields as the instant check. This is the official CarrierLookup example repository for asynchronous bulk file tasks, with runnable clients in seven languages.
 
-This repository covers the **asynchronous, file-based** product `carrier_batch`. Submit a file, keep the returned task ID, poll it, then use the result URL after success. It is separate from synchronous `/api/v1/check` and `/api/v1/batch-check` integrations.
-
-- **Product:** https://carrierlookup.online/products/carrier_batch
 - **API documentation:** https://carrierlookup.online/api-docs
-- **API base URL:** `https://carrierlookup.online`
-- **Authentication:** `X-API-Key`
+- **API base URL:** `https://api.carrierlookup.online`
+- **Authentication:** `X-API-Key` header
 - **Get an API key:** https://carrierlookup.online/register?utm_source=github&utm_medium=referral&utm_campaign=carrierlookup_bulk-carrier-lookup-api
+- **Pricing:** https://carrierlookup.online/pricing
 
-## Typical uses
-- List segmentation
-- Routing cost review
-- Database hygiene
+## Products in this repository
 
-## Submit an authorized list
+| Product | Code | How it runs | Input | Product page |
+|---|---|---|---|---|
+| Global carrier lookup | `carrier_batch` | Bulk file task | phone number (E.164) | https://carrierlookup.online/products/carrier_batch |
 
-Upload a `.txt` or one-column `.csv` file with **1,000–500,000 valid phone entries**. Use a single-country list of international numbers with an explicit country code. `country` selects that country; it does not add missing country codes. Invalid, missing-country-code, other-country and duplicate lines are counted separately during preprocessing.
+## Global carrier lookup (`carrier_batch`)
 
-Send `service_type` and, for phone products, `country` **before `file`** in the multipart body. The request field is `service_type`; the response still calls the selected product `data.product`.
+Upload a whole file of numbers: carrier, underlying carrier, line type, country, region and city for each one — the same fields as the instant check.
 
-```bash
-curl -X POST 'https://carrierlookup.online/api/v1/bulk-tasks' \
-  -H 'X-API-Key: YOUR_API_KEY' \
-  -F 'service_type=carrier_batch' \
-  -F 'country=US' \
-  -F 'file=@numbers.txt'
-```
-
-For a retry of the same submission, use the same previously chosen `Idempotency-Key` header (up to 128 characters). Do not automatically resubmit after a timeout: the original request may already have created a task.
-
-The included `numbers.txt` is a tiny **format fixture**, not a production-sized list. Supply an authorized file that meets the product minimum; do not pad it with duplicates or invented identifiers. Example clients accept `FILE` to select your file.
-
-## Poll the same task and obtain results
-
-```bash
-curl -fsS 'https://carrierlookup.online/api/v1/bulk-tasks/TASK_ID' \
-  -H 'X-API-Key: YOUR_API_KEY'
-```
-
-Read the `code`, then `data.status`. Poll **no more often than once every 30 seconds**:
-
-- `processing`: keep the task ID and wait. `preparing=true` means input preprocessing is not complete; `total` is preliminary.
-- `success`: final `success_cnt` and `failure_cnt` are available. Use `result_url` to download the result. If the link is temporarily absent, query this task again after 30 seconds; do not submit a replacement task.
-- `failed`: report `reason` / `reason_detail` and stop polling. An HTTP 200 containing `data.status=failed` is a failed task.
-
-The API does not return a progress percentage or pricing/reservation quote. Request fields, response fields, and examples are specified in [openapi.yaml](openapi.yaml).
-
-## Exported result fields
-
-The current brand-side export uses these columns, in this order. Preserve their names when parsing the result; do not substitute upstream CSV headers.
-
-| Column | Example | Meaning |
+| Code | Entries per task | Minimum billable |
 |---|---|---|
-| `identifier` | `12345678900` | Submitted identifier, used to join the result to the input. Phone identifiers include their country code. |
-| `carrier` | `T-Mobile` | Carrier information returned for the number; this is not a guarantee of its current ported network. |
-| `underlying_carrier` | `` | Underlying network information when available. |
-| `number_type` | `Fixed Line or Mobile` | Returned line type when available. |
-| `country_code` | `US` | Returned country/territory code; not the person’s current location. |
-| `region` | `CA` | Number-associated region when available, not precise location. |
-| `city` | `LOS ANGELES` | Number-associated city when available, not precise location. |
+| `carrier_batch` | 1–500,000 | 1,000 |
 
-These are point-in-time product signals. Empty or unknown values are not proof of a negative fact; avatar attributes are image-derived estimates, not verified facts about a person.
+When a task has billable results, at least the minimum billable count is charged (0 = only the billable results). A task with no billable results is refunded in full.
 
-## Limits, billing and errors
+### Submit a task — `POST /api/v1/bulk-tasks`
 
-| Contract | Value |
+```bash
+curl -X POST "https://api.carrierlookup.online/api/v1/bulk-tasks" \
+  -H "X-API-Key: sk_your_api_key" \
+  -F service_type=carrier_batch \
+  -F country=US \
+  -F file=@numbers.txt
+```
+
+```json
+{
+  "code": 0,
+  "msg": "ok",
+  "data": {
+    "id": "3f9c2a7d8e4b4c1a9f0e6b2d5c8a7e13",
+    "product": "carrier_batch",
+    "status": "processing",
+    "country": "US",
+    "submitted_lines": 1015,
+    "total": 1015,
+    "invalid_cnt": 0,
+    "no_code_cnt": 0,
+    "other_country_cnt": 0,
+    "duplicate_cnt": 0,
+    "preparing": true,
+    "created_at": "2026-09-08T09:30:00Z"
+  }
+}
+```
+
+`country` is required and must come **before** `file` in the multipart body. Every number must carry its country code and belong to that country; other rows are left out and not charged.
+
+### Check the task — `GET /api/v1/bulk-tasks/{id}`
+
+```bash
+curl "https://api.carrierlookup.online/api/v1/bulk-tasks/TASK_ID" \
+  -H "X-API-Key: sk_your_api_key"
+```
+
+```json
+{
+  "code": 0,
+  "msg": "ok",
+  "data": {
+    "id": "3f9c2a7d8e4b4c1a9f0e6b2d5c8a7e13",
+    "product": "carrier_batch",
+    "status": "success",
+    "country": "US",
+    "submitted_lines": 1015,
+    "total": 1000,
+    "invalid_cnt": 3,
+    "no_code_cnt": 0,
+    "other_country_cnt": 0,
+    "duplicate_cnt": 12,
+    "preparing": false,
+    "success_cnt": 990,
+    "failure_cnt": 10,
+    "result_url": "https://…/result.csv",
+    "created_at": "2026-09-08T09:30:00Z"
+  }
+}
+```
+
+`status` is `processing`, `success` or `failed`. Poll no more often than every 30 seconds; when it is `success`, download `result_url`.
+
+**Result columns**
+
+| Column | Example | Description |
+|---|---|---|
+| `identifier` | 12345678900 | The submitted number as plain digits with the country code, no plus sign or spaces (e.g. 12345678900). |
+| `carrier` | T-Mobile | Carrier the number was originally allocated to. Not the current carrier after porting. |
+| `underlying_carrier` |  | Underlying carrier, filled only when it differs from the allocated carrier; empty when not found. |
+| `number_type` | Fixed Line or Mobile | Line type, such as Fixed Line or Mobile; empty when not found. |
+| `country_code` | US | ISO country code the number belongs to. |
+| `region` | CA | Allocation region; empty when not found. |
+| `city` | LOS ANGELES | Allocation city; empty when not found. |
+
+## Limits, timeouts and errors
+
+- **Bulk files:** `.txt` or `.csv`, one identifier per line, up to 20 MB. An optional `Idempotency-Key` header (up to 128 characters) returns the original task when a submit is replayed.
+- Unused reserved balance is refunded when a task settles.
+- `GET /api/v1/balance` returns the balance in USD micros (`data.balance_micros`, 1,000,000 = USD 1).
+
+| Code | Meaning |
 |---|---|
-| `service_type` | `carrier_batch` |
-| Input | `phone` |
-| Valid entries per task | 1,000–500,000 |
-| Country | Required; one country per task |
-| Poll interval | At least 30 seconds |
-| File formats | `.txt`, one-column `.csv` |
+| `40000` | Unsupported service type or conflicting request fields |
+| `40001` | Invalid JSON body |
+| `40002` | Invalid number |
+| `40100` | Missing or invalid API key |
+| `40200` | Insufficient balance |
+| `42200` | The number could not be determined at this time; no data, not charged |
+| `42900` | A usage quota is exhausted, or there are too many unfinished orders |
+| `42901` | All five in-flight slots are busy, or a multi check is already running; not charged, honor `Retry-After` |
+| `50303` | At capacity right now; not charged, retry after `Retry-After` seconds |
+| `50400` | Did not finish within its timeout; not charged |
+| `50300` | Validation service maintenance |
 
-The input amount is reserved on submission. Settlement charges checked entries and returns the remainder; failed tasks are refunded. See [current pricing](https://carrierlookup.online/pricing) rather than assuming a fixed price. `GET /api/v1/balance` returns USD micros in `data.balance_micros`.
+Do not blindly repeat a request after an uncertain client-side timeout; check your balance or task first.
 
-`40000`/`40001` cover invalid requests or inputs; `40100` is an invalid key; `40200` is insufficient balance; `42900`/`42901` are rate/concurrency limits; `50300` is temporary maintenance. Honor `Retry-After`. Do not treat a request error or undetermined item as a determined negative result.
+## Runnable examples in seven languages
 
-## Language examples
+Every client reads the key from `CARRIERLOOKUP_API_KEY` and supports `MODE` = `bulk`.
 
-Run from the repository root; use the commands and prerequisites in each language README.
-
-| Language | Example | Coverage |
+| Language | Folder | Run |
 |---|---|---|
-| Python | [examples/python](examples/python) | Submit and poll; print result metadata / URL |
-| Node.js | [examples/nodejs](examples/nodejs) | Submit and poll; print result metadata / URL |
-| Shell | [examples/shell](examples/shell) | Submit and poll; print result metadata / URL |
-| Go | [examples/go](examples/go) | Submit; prints the task ID in its JSON response |
-| PHP | [examples/php](examples/php) | Submit; prints the task ID in its JSON response |
-| Java | [examples/java](examples/java) | Query one existing task ID |
-| C# | [examples/csharp](examples/csharp) | Query one existing task ID |
+| Python | [`examples/python`](examples/python) | `python3 client.py` |
+| Node.js | [`examples/nodejs`](examples/nodejs) | `node client.js` |
+| Go | [`examples/go`](examples/go) | `go run .` |
+| Java | [`examples/java`](examples/java) | `java Client.java` |
+| C# | [`examples/csharp`](examples/csharp) | `dotnet run` |
+| PHP | [`examples/php`](examples/php) | `php client.php` |
+| Shell / curl | [`examples/shell`](examples/shell) | `./client.sh` |
 
-Read the key from `CARRIERLOOKUP_API_KEY` on a trusted server. `API_BASE_URL` is available for a trusted development/mock endpoint; never send a production key to an untrusted override. Do not expose keys in browser code or commit them.
+`examples/numbers.txt` contains reserved example identifiers that only show the file format. Use your own authorized list.
 
-## Official resources
+## Frequently asked questions
 
-- Product: https://carrierlookup.online/products/carrier_batch
+### What does the minimum billable count mean?
+
+If a task has billable results, at least the product's minimum is charged. A task with no billable results is refunded in full.
+
+### Where is the price?
+
+See the [CarrierLookup pricing page](https://carrierlookup.online/pricing). This repository does not hard-code prices.
+
+## Official resources and responsible use
+
 - Documentation: https://carrierlookup.online/api-docs
 - Registration: https://carrierlookup.online/register?utm_source=github&utm_medium=referral&utm_campaign=carrierlookup_bulk-carrier-lookup-api
 - Pricing: https://carrierlookup.online/pricing
-- OpenAPI: [openapi.yaml](openapi.yaml)
-- Sample code license: [MIT](LICENSE)
+- OpenAPI contract: [`openapi.yaml`](openapi.yaml) · Machine-readable facts: [`product.json`](product.json) · [`llms.txt`](llms.txt)
+- License: [MIT](LICENSE) for the sample code
 
-Process only identifiers you are authorized to use. Third-party trademarks do not imply affiliation or endorsement.
+Process only identifiers you are authorized to check and follow applicable privacy laws and platform terms.
 
-*Last reviewed: 2026-10-30 · Maintained by CarrierLookup.*
+---
+
+*Last reviewed: 2026-11-30 · Maintained by CarrierLookup.*

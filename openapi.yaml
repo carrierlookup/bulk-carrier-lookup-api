@@ -1,28 +1,55 @@
 openapi: 3.0.3
 info:
-  title: Global Carrier Lookup (File)
-  version: 1.1.0
-  description: Upload a whole file of numbers and download the carrier data when the task finishes.
+  title: CarrierLookup Global carrier lookup API
+  version: '2026-11-30'
+  description: Official CarrierLookup contract for carrier_batch.
   contact:
-    name: CarrierLookup
-    url: https://carrierlookup.online/products/carrier_batch
-  license:
-    name: MIT
-    url: https://opensource.org/license/mit
-externalDocs:
-  description: CarrierLookup API documentation
-  url: https://carrierlookup.online/api-docs
+    url: https://carrierlookup.online/api-docs
 servers:
-- url: https://carrierlookup.online
+- url: https://api.carrierlookup.online
 security:
-- ApiKeyAuth: []
+- apiKey: []
+x-products:
+- code: carrier_batch
+  name: Global carrier lookup
+  mode: bulk
+  input: phone
+  landing_page: https://carrierlookup.online/products/carrier_batch
+  fields:
+  - identifier
+  - carrier
+  - underlying_carrier
+  - number_type
+  - country_code
+  - region
+  - city
+  bulk:
+    min_items: 1
+    max_items: 500000
+    min_billable: 1000
+    country_required: true
 paths:
+  /api/v1/balance:
+    get:
+      operationId: getBalance
+      summary: Read the balance in USD micros
+      responses:
+        '200':
+          description: Balance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Balance'
+        '401': &id001
+          description: Missing or invalid API key (40100)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /api/v1/bulk-tasks:
     post:
-      summary: Submit a carrier_batch task
-      description: Send service_type and, for phone lists, country before file in the multipart body, or in
-        the query string. Response data.product is the selected product; its name is unchanged. Do not automatically
-        repeat an uncertain submission.
+      operationId: createBulkTask
+      summary: Upload a file as a bulk task
       parameters:
       - name: Idempotency-Key
         in: header
@@ -30,7 +57,6 @@ paths:
         schema:
           type: string
           maxLength: 128
-        description: Use the same key for a retry of the same submission.
       requestBody:
         required: true
         content:
@@ -39,7 +65,6 @@ paths:
               type: object
               required:
               - service_type
-              - country
               - file
               properties:
                 service_type:
@@ -48,55 +73,47 @@ paths:
                   - carrier_batch
                 country:
                   type: string
-                  pattern: ^[A-Z]{2}$
-                  example: US
-                  description: ISO 3166-1 country of the phone list. Numbers must already include their country
-                    code.
+                  description: ISO 3166-1 alpha-2; required for phone products; must precede file.
                 file:
                   type: string
                   format: binary
-                  description: One phone per line; 1,000–500,000 valid entries after preprocessing. Example
-                    files only illustrate the format.
+                  description: .txt or .csv, one identifier per line, up to 20 MB.
       responses:
         '200':
-          description: Task accepted with processing status; no result URL or final counters yet.
+          description: Task accepted
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TaskEnvelope'
+                $ref: '#/components/schemas/BulkTask'
         '400':
-          description: Invalid fields, multipart order, file, or input.
+          description: Invalid request (40000, 40001, 40002)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
-        '401':
-          description: Invalid API key.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
+        '401': *id001
         '402':
-          description: Insufficient balance.
+          description: Insufficient balance (40200)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '429':
-          description: Rate limited or concurrency limit reached; honor Retry-After.
+          description: Rate or concurrency limit (42900, 42901)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
         '503':
-          description: Temporary maintenance or unavailable dependency.
+          description: At capacity or maintenance (50303, 50300)
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
   /api/v1/bulk-tasks/{id}:
     get:
-      summary: Read task status and result URL
+      operationId: getBulkTask
+      summary: Read a bulk task; result_url appears on success
       parameters:
       - name: id
         in: path
@@ -105,43 +122,15 @@ paths:
           type: string
       responses:
         '200':
-          description: processing, success or failed. Poll at least 30 seconds apart. Only success can include
-            result_url.
+          description: Task
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TaskEnvelope'
-        '401':
-          description: Invalid API key.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '404':
-          description: Unknown task.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-        '429':
-          description: Rate limited; honor Retry-After.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Error'
-  /api/v1/balance:
-    get:
-      summary: Read balance
-      responses:
-        '200':
-          description: Current balance.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/BalanceEnvelope'
+                $ref: '#/components/schemas/BulkTask'
+        '401': *id001
 components:
   securitySchemes:
-    ApiKeyAuth:
+    apiKey:
       type: apiKey
       in: header
       name: X-API-Key
@@ -154,108 +143,66 @@ components:
       properties:
         code:
           type: integer
-          description: Non-zero API error code.
         msg:
           type: string
-      description: An HTTP/API error is not a determined negative result.
-    BalanceEnvelope:
+        data:
+          nullable: true
+    Balance:
       type: object
-      required:
-      - code
-      - msg
-      - data
       properties:
         code:
           type: integer
-          enum:
-          - 0
         msg:
           type: string
         data:
           type: object
-          required:
-          - balance_micros
           properties:
             balance_micros:
               type: integer
               format: int64
-              description: USD micros; 1,000,000 equals USD 1.
-    Task:
+    BulkTask:
       type: object
-      required:
-      - id
-      - product
-      - status
-      - submitted_lines
-      - total
-      - invalid_cnt
-      - no_code_cnt
-      - other_country_cnt
-      - duplicate_cnt
-      - preparing
-      - created_at
-      properties:
-        id:
-          type: string
-        product:
-          type: string
-          enum:
-          - carrier_batch
-        status:
-          type: string
-          enum:
-          - processing
-          - success
-          - failed
-        country:
-          type: string
-          description: Present for phone tasks; omitted for email/username tasks.
-        submitted_lines:
-          type: integer
-        total:
-          type: integer
-          description: Valid input count after preprocessing; preliminary while preparing=true.
-        invalid_cnt:
-          type: integer
-        no_code_cnt:
-          type: integer
-        other_country_cnt:
-          type: integer
-        duplicate_cnt:
-          type: integer
-        preparing:
-          type: boolean
-        success_cnt:
-          type: integer
-          description: Present only after success.
-        failure_cnt:
-          type: integer
-          description: Present only after success.
-        result_url:
-          type: string
-          format: uri
-          description: Optional on success; if temporarily absent, query the same task again after at least
-            30 seconds. Never resubmit just to obtain a link.
-        reason:
-          type: string
-          description: Failure reason when failed.
-        reason_detail:
-          type: string
-        created_at:
-          type: string
-          format: date-time
-    TaskEnvelope:
-      type: object
-      required:
-      - code
-      - msg
-      - data
       properties:
         code:
           type: integer
-          enum:
-          - 0
         msg:
           type: string
         data:
-          $ref: '#/components/schemas/Task'
+          type: object
+          properties:
+            id:
+              type: string
+            product:
+              type: string
+            status:
+              type: string
+              enum:
+              - processing
+              - success
+              - failed
+            country:
+              type: string
+            submitted_lines:
+              type: integer
+            total:
+              type: integer
+            invalid_cnt:
+              type: integer
+            no_code_cnt:
+              type: integer
+            other_country_cnt:
+              type: integer
+            duplicate_cnt:
+              type: integer
+            preparing:
+              type: boolean
+            success_cnt:
+              type: integer
+            failure_cnt:
+              type: integer
+            result_url:
+              type: string
+              format: uri
+            created_at:
+              type: string
+              format: date-time

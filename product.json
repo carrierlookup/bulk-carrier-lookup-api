@@ -1,26 +1,22 @@
 {
-  "name": "Global Carrier Lookup (File)",
+  "name": "Global carrier lookup API",
   "brand": "CarrierLookup",
   "repository": "carrierlookup/bulk-carrier-lookup-api",
-  "description": "Upload a whole file of numbers and download the carrier data when the task finishes.",
+  "description": "Upload a whole file of numbers: carrier, underlying carrier, line type, country, region and city for each one — the same fields as the instant check.",
   "official_site": "https://carrierlookup.online",
-  "landing_page": "https://carrierlookup.online/products/carrier_batch",
   "canonical_docs": "https://carrierlookup.online/api-docs",
-  "base_url": "https://carrierlookup.online",
+  "base_url": "https://api.carrierlookup.online",
   "auth": {
     "type": "api_key",
-    "header": "X-API-Key"
+    "header": "X-API-Key",
+    "env": "CARRIERLOOKUP_API_KEY"
   },
-  "mode": "async-bulk",
-  "product": "carrier_batch",
-  "identifier_kind": "phone",
-  "requires_country": true,
   "endpoints": {
-    "submit": {
+    "bulk_submit": {
       "method": "POST",
       "path": "/api/v1/bulk-tasks"
     },
-    "status": {
+    "bulk_status": {
       "method": "GET",
       "path": "/api/v1/bulk-tasks/{id}"
     },
@@ -29,59 +25,31 @@
       "path": "/api/v1/balance"
     }
   },
-  "limits": {
-    "min_items": 1000,
-    "max_items": 500000,
-    "poll_interval_seconds": 30,
-    "file_formats": [
-      "txt",
-      "csv"
-    ]
-  },
-  "result_fields": [
+  "products": [
     {
-      "name": "identifier",
-      "example": "12345678900",
-      "description": "Submitted identifier, used to join the result to the input. Phone identifiers include their country code."
-    },
-    {
-      "name": "carrier",
-      "example": "T-Mobile",
-      "description": "Carrier information returned for the number; this is not a guarantee of its current ported network."
-    },
-    {
-      "name": "underlying_carrier",
-      "example": "",
-      "description": "Underlying network information when available."
-    },
-    {
-      "name": "number_type",
-      "example": "Fixed Line or Mobile",
-      "description": "Returned line type when available."
-    },
-    {
-      "name": "country_code",
-      "example": "US",
-      "description": "Returned country/territory code; not the person’s current location."
-    },
-    {
-      "name": "region",
-      "example": "CA",
-      "description": "Number-associated region when available, not precise location."
-    },
-    {
-      "name": "city",
-      "example": "LOS ANGELES",
-      "description": "Number-associated city when available, not precise location."
+      "code": "carrier_batch",
+      "name": "Global carrier lookup",
+      "mode": "bulk",
+      "input": "phone",
+      "landing_page": "https://carrierlookup.online/products/carrier_batch",
+      "fields": [
+        "identifier",
+        "carrier",
+        "underlying_carrier",
+        "number_type",
+        "country_code",
+        "region",
+        "city"
+      ],
+      "bulk": {
+        "min_items": 1,
+        "max_items": 500000,
+        "min_billable": 1000,
+        "country_required": true
+      }
     }
   ],
-  "statuses": [
-    "processing",
-    "success",
-    "failed"
-  ],
   "pricing_url": "https://carrierlookup.online/pricing",
-  "maintainer": "CarrierLookup",
   "license": "MIT",
-  "last_reviewed": "2026-10-30"
+  "last_reviewed": "2026-11-30"
 }
