@@ -8,7 +8,11 @@
 - [Registration](https://carrierlookup.online/register): create an account and an API key.
 
 ## Products
-- `carrier_batch` — Global carrier lookup (phone number (E.164)): Upload a whole file of numbers: carrier, underlying carrier, line type, country, region and city for each one — the same fields as the instant check. Product page: https://carrierlookup.online/products/carrier_batch Bulk task: 1–500,000 entries, minimum billable 1,000.
+- `carrier_batch` — Global carrier lookup (phone number (E.164)): Upload a whole file of numbers: carrier, underlying carrier, line type, country, region and city for each one — the same fields as the instant check. Product page: https://carrierlookup.online/products/carrier Bulk task: 1–500,000 entries, minimum billable 1,000.
+
+The CSV describes the original allocation. The serving carrier may have changed after porting. A file can contain 1–500,000 numbers. The 1,000-entry billing minimum applies only when there are billable results.
+
+CSV columns in order: `identifier`, `carrier`, `underlying_carrier`, `number_type`, `country_code`, `region`, `city`.
 
 ## Integration facts
 - Base URL: https://api.carrierlookup.online. Auth header: X-API-Key. Envelope: {code, msg, data}; code 0 is success.
@@ -16,4 +20,4 @@
 - GET /api/v1/balance returns data.balance_micros.
 - Read the API key from CARRIERLOOKUP_API_KEY; never expose it in browser code.
 
-Last reviewed: 2026-11-30.
+Last reviewed: 2026-12-14.

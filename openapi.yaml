@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: CarrierLookup Global carrier lookup API
-  version: '2026-11-30'
+  version: '2026-12-14'
   description: Official CarrierLookup contract for carrier_batch.
   contact:
     url: https://carrierlookup.online/api-docs
@@ -14,7 +14,7 @@ x-products:
   name: Global carrier lookup
   mode: bulk
   input: phone
-  landing_page: https://carrierlookup.online/products/carrier_batch
+  landing_page: https://carrierlookup.online/products/carrier
   fields:
   - identifier
   - carrier

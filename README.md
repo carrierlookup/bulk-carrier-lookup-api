@@ -8,11 +8,13 @@ Upload a whole file of numbers: carrier, underlying carrier, line type, country,
 - **Get an API key:** https://carrierlookup.online/register?utm_source=github&utm_medium=referral&utm_campaign=carrierlookup_bulk-carrier-lookup-api
 - **Pricing:** https://carrierlookup.online/pricing
 
+The CSV describes the original allocation. The serving carrier may have changed after porting. A file can contain 1–500,000 numbers. The 1,000-entry billing minimum applies only when there are billable results.
+
 ## Products in this repository
 
 | Product | Code | How it runs | Input | Product page |
 |---|---|---|---|---|
-| Global carrier lookup | `carrier_batch` | Bulk file task | phone number (E.164) | https://carrierlookup.online/products/carrier_batch |
+| Global carrier lookup | `carrier_batch` | Bulk file task | phone number (E.164) | https://carrierlookup.online/products/carrier |
 
 ## Global carrier lookup (`carrier_batch`)
 
@@ -94,7 +96,7 @@ curl "https://api.carrierlookup.online/api/v1/bulk-tasks/TASK_ID" \
 
 | Column | Example | Description |
 |---|---|---|
-| `identifier` | 12345678900 | The submitted number as plain digits with the country code, no plus sign or spaces (e.g. 12345678900). |
+| `identifier` | 15125550173 | The submitted number as plain digits with the country code, no plus sign or spaces (e.g. 15125550173). |
 | `carrier` | T-Mobile | Carrier the number was originally allocated to. Not the current carrier after porting. |
 | `underlying_carrier` |  | Underlying carrier, filled only when it differs from the allocated carrier; empty when not found. |
 | `number_type` | Fixed Line or Mobile | Line type, such as Fixed Line or Mobile; empty when not found. |
@@ -162,4 +164,4 @@ Process only identifiers you are authorized to check and follow applicable priva
 
 ---
 
-*Last reviewed: 2026-11-30 · Maintained by CarrierLookup.*
+*Last reviewed: 2026-12-14 · Maintained by CarrierLookup.*
